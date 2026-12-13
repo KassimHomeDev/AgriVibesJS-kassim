@@ -1,0 +1,19 @@
+# Secrets and local environment files
+.env
+.env.*
+!.env.example
+
+# Dependencies and generated builds
+node_modules/
+.next/
+dist/
+coverage/
+
+# Local evaluation outputs
+backend/evals/results/*.json
+!backend/evals/results/.gitkeep
+
+# OS/editor files
+.DS_Store
+.idea/
+.vscode/

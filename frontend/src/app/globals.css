@@ -1,0 +1,56 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light dark;
+  --background: #fff;
+  --foreground: #0a0a0a;
+  --subdued: #737373;
+  --border: #e5e5e5;
+  --soft: #f5f5f5;
+  --sidebar: #fafafa;
+  --primary: #0a0a0a;
+  --primary-foreground: #fafafa;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0a;
+    --foreground: #fafafa;
+    --subdued: #a3a3a3;
+    --border: #262626;
+    --soft: #262626;
+    --sidebar: #101010;
+    --primary: #fafafa;
+    --primary-foreground: #0a0a0a;
+  }
+}
+
+* { box-sizing: border-box; }
+html, body { min-height: 100%; }
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}
+button, textarea { font: inherit; }
+button { cursor: pointer; }
+::selection { background: var(--foreground); color: var(--background); }
+
+.app-shell { min-height: 100dvh; }
+.sidebar { background: color-mix(in srgb, var(--foreground) 3%, var(--background)); border-color: var(--border); }
+.chat-scroll { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--foreground) 18%, transparent) transparent; }
+.suggestion:hover { background: color-mix(in srgb, var(--foreground) 4%, transparent); }
+.composer:focus-within { box-shadow: 0 0 0 3px color-mix(in srgb, var(--foreground) 12%, transparent); }
+.message-copy { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+@media (max-width: 640px) {
+  .sidebar { width: 68px; padding-inline: 10px; }
+  .sidebar-label, .sidebar-copy, .farmer-details, .sidebar-new-label { display: none; }
+  .sidebar-brand { justify-content: center; }
+  .sidebar-new { width: 44px; padding-inline: 0; justify-content: center; }
+  .sidebar-bottom { align-items: center; }
+  .chat-content { padding-inline: 16px; }
+}

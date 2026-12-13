@@ -1,0 +1,67 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          String         @id @db.VarChar(100)
+  email       String         @unique @db.VarChar(254)
+  displayName String         @map("display_name") @db.VarChar(120)
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+  memory      FarmerMemory?
+  conversations Conversation[]
+
+  @@map("users")
+}
+
+model Conversation {
+  id String @id @db.VarChar(100)
+  userId String @map("user_id") @db.VarChar(100)
+  title String @db.VarChar(200)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages ChatMessage[]
+  @@index([userId, updatedAt(sort: Desc)])
+  @@map("conversations")
+}
+
+model ChatMessage {
+  id String @id @default(cuid()) @db.VarChar(30)
+  conversationId String @map("conversation_id") @db.VarChar(100)
+  role String @db.VarChar(20)
+  content String @db.Text
+  turnData Json? @map("turn_data")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  @@index([conversationId, createdAt])
+  @@map("chat_messages")
+}
+
+model FarmerMemory {
+  userId    String   @id @map("user_id") @db.VarChar(100)
+  fieldId   String   @map("field_id") @db.VarChar(100)
+  crop      String   @db.VarChar(100)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@map("farmer_memories")
+}
+
+model IndexedDocument {
+  filename   String   @id @db.VarChar(255)
+  contentHash String  @map("content_hash") @db.VarChar(64)
+  docId      String   @map("doc_id") @db.VarChar(100)
+  category   String   @db.VarChar(40)
+  pages      Int
+  chunks     Int
+  indexedAt  DateTime @default(now()) @map("indexed_at") @db.Timestamptz(6)
+
+  @@map("indexed_documents")
+}

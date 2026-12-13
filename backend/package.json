@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json.schemastore.org/package",
+  "name": "agrivibe-express-api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "dev:fieldsat": "tsx watch src/fieldsat/server.ts",
+    "build": "tsc -p tsconfig.json",
+    "db:generate": "node --env-file=../.env ./node_modules/prisma/build/index.js generate",
+    "db:migrate": "node --env-file=../.env ./node_modules/prisma/build/index.js migrate dev",
+    "db:seed": "node --env-file=../.env ./node_modules/prisma/build/index.js db seed",
+    "db:setup": "npm run db:generate && npm run db:migrate && npm run db:seed",
+    "test": "node --import tsx --test tests/*.test.ts",
+    "eval": "node --import tsx evals/run.ts",
+    "eval:gate": "node --import tsx evals/gate.ts",
+    "eval:check": "tsc --noEmit -p evals/tsconfig.json",
+    "start": "node dist/server.js",
+    "start:fieldsat": "node dist/fieldsat/server.js",
+    "lint": "eslint src"
+  },
+  "dependencies": {
+    "@langchain/mcp-adapters": "^1.1.4",
+    "@langchain/openai": "^1.5.10",
+    "@langchain/pinecone": "^1.0.0",
+    "@langchain/textsplitters": "^1.0.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@pinecone-database/pinecone": "^5.0.2",
+    "@prisma/client": "^6.19.0",
+    "cors": "^2.8.5",
+    "dotenv": "^17.4.1",
+    "express": "^5.2.1",
+    "langchain": "^1.5.10",
+    "langfuse": "^3.38.0",
+    "multer": "^2.0.2",
+    "openai": "^6.25.0",
+    "pdfjs-dist": "^5.4.530",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/multer": "^2.0.0",
+    "@types/node": "^25.9.5",
+    "prisma": "^6.19.0",
+    "tsx": "^4.23.12",
+    "typescript": "^6.0.2"
+  },
+  "allowScripts": {
+    "@prisma/engines": true,
+    "@prisma/client@6.19.0": true
+  }
+}
