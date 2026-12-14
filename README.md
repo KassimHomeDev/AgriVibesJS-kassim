@@ -46,7 +46,7 @@ Configurez ensuite le `.env` sur le VPS et démarrez AgriVibe avec la commande D
 
 ## Déploiement automatique avec GitHub Actions
 
-Le workflow `.github/workflows/deploy.yml` déploie le dépôt sur le VPS à chaque push sur `main`. Il peut aussi être lancé manuellement depuis l’onglet **Actions** de GitHub avec **Run workflow**. Le VPS doit déjà avoir Git, Docker Engine et Docker Compose installés.
+Le workflow `.github/workflows/deploy.yml` déploie le dépôt sur le VPS à chaque push sur `main`. Il peut aussi être lancé manuellement depuis l’onglet **Actions** de GitHub avec **Run workflow**. Git doit être installé. Si Docker ou son plugin Compose manque, le workflow lance `scripts/install-docker.sh`; le compte SSH doit alors être `root` ou disposer de `sudo` sans mot de passe. Pour exécuter Compose, le compte doit accéder au démon Docker directement ou via `sudo` sans mot de passe.
 
 Dans **Settings → Secrets and variables → Actions**, configurez les secrets suivants :
 

@@ -33,13 +33,8 @@ jobs:
             APP_ROOT="$HOME/AgriVibesJS-kassim"
             PROJECT_DIR="$APP_ROOT"
 
-            if ! command -v docker >/dev/null 2>&1; then
-              echo "Docker is not installed on this VPS. Run scripts/install-docker.sh first." >&2
-              exit 1
-            fi
-
-            if ! docker compose version >/dev/null 2>&1; then
-              echo "Docker Compose plugin is not installed on this VPS." >&2
+            if ! command -v git >/dev/null 2>&1; then
+              echo "Git is not installed on this VPS." >&2
               exit 1
             fi
 
@@ -57,11 +52,40 @@ jobs:
 
             cd "$PROJECT_DIR"
 
+            if ! command -v docker >/dev/null 2>&1 || ! docker compose version >/dev/null 2>&1; then
+              echo "Docker or the Compose plugin is missing; installing it from the official Docker repository."
+              if [ "$(id -u)" -eq 0 ]; then
+                bash scripts/install-docker.sh
+              elif command -v sudo >/dev/null 2>&1; then
+                sudo -n bash scripts/install-docker.sh
+              else
+                echo "Cannot install Docker: this VPS account needs sudo access." >&2
+                exit 1
+              fi
+            fi
+
+            if docker info >/dev/null 2>&1; then
+              DOCKER_PRIVILEGE=""
+            elif command -v sudo >/dev/null 2>&1 && sudo -n docker info >/dev/null 2>&1; then
+              DOCKER_PRIVILEGE="sudo -n"
+            else
+              echo "Docker is installed, but this account cannot access the Docker daemon. Grant it sudo access or Docker group access." >&2
+              exit 1
+            fi
+
+            run_compose() {
+              if [ -n "$DOCKER_PRIVILEGE" ]; then
+                sudo -n docker compose "$@"
+              else
+                docker compose "$@"
+              fi
+            }
+
             if [ ! -f .env ]; then
               echo "Missing $PROJECT_DIR/.env. Create it on the VPS using .env.example before deploying." >&2
               exit 1
             fi
 
-            docker compose config --quiet
-            docker compose up --build --detach --remove-orphans
-            docker compose ps
+            run_compose config --quiet
+            run_compose up --build --detach --remove-orphans
+            run_compose ps
