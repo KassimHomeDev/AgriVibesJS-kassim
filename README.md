@@ -58,6 +58,8 @@ Au premier déploiement, le workflow clone le dépôt dans `$HOME/AgriVibesJS-ka
 
 Le dépôt est récupéré par le VPS avec son URL HTTPS. Si le dépôt GitHub est privé, il faudra aussi configurer un accès Git en lecture sur le VPS avant le premier déploiement.
 
+Le frontend est publié sur le port `3000` de toutes les interfaces du VPS. Ouvrez TCP `3000` dans le firewall du VPS et dans le firewall réseau de l’hébergeur, puis accédez à `http://IP_PUBLIQUE:3000`. Cette adresse directe est en HTTP ; pour HTTPS, placez un proxy TLS devant l’application.
+
 ## PostgreSQL local sans Dockeriser les applications
 
 Set the PostgreSQL values in `.env`, then start the database and initialize the memory schema/accounts:
