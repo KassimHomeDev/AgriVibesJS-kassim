@@ -7,6 +7,7 @@ import { HumanMessage, SystemMessage } from "@langchain/core/messages";
 import { z } from "zod";
 import { config } from "../src/config.js";
 import { getPrismaClient } from "../src/db/prisma.js";
+import { langfuseClient, redactSensitiveText } from "../src/observability/langfuse.js";
 
 type Golden = { id: string; input: string; rubric: string; trajectory: string[]; must_not: string[]; must_not_call: string[]; tags: string[] };
 type Check = { pass: boolean; reason: string };
@@ -17,22 +18,20 @@ const resultsPath = resolve(here, "results/latest.json");
 const verdictSchema = z.object({ passed: z.boolean(), reason: z.string() });
 const judge = new ChatOpenAI({ model: config.judgeModel, apiKey: config.OPENAI_API_KEY }).withStructuredOutput(verdictSchema);
 
-async function pushLangfuseEval(userId: string, item: Golden, run: number, output: { answer: string; tools: string[]; guardrails: string[] }, checks: Record<string, Check>, pass: boolean) {
-  const publicKey = config.LANGFUSE_PUBLIC_KEY;
-  const secretKey = config.LANGFUSE_SECRET_KEY;
-  if (!publicKey || !secretKey) return;
-  const traceId = randomUUID().replaceAll("-", "");
-  const timestamp = new Date().toISOString();
-  const batch = [
-    { id: randomUUID(), type: "trace-create", timestamp, body: { id: traceId, name: "agrivibe-eval", userId, input: { question: item.input }, output: { answer: output.answer, tools: output.tools, guardrails: output.guardrails }, metadata: { eval_set: process.env.EVALS_SET || "smoke", eval_id: item.id, run }, environment: config.LANGFUSE_ENVIRONMENT } },
-    ...Object.entries(checks).map(([name, check]) => ({ id: randomUUID(), type: "score-create", timestamp, body: { id: randomUUID(), traceId, name: `eval_${name}`, value: check.pass ? 1 : 0, comment: check.reason, dataType: "BOOLEAN" } })),
-    { id: randomUUID(), type: "score-create", timestamp, body: { id: randomUUID(), traceId, name: "eval_pass", value: pass ? 1 : 0, dataType: "BOOLEAN" } },
-  ];
-  const authorization = Buffer.from(`${publicKey}:${secretKey}`).toString("base64");
-  const response = await fetch(`${config.LANGFUSE_BASE_URL.replace(/\/$/, "")}/api/public/ingestion`, {
-    method: "POST", headers: { Authorization: `Basic ${authorization}`, "Content-Type": "application/json" }, body: JSON.stringify({ batch }),
-  });
-  if (!response.ok) throw new Error(`Langfuse ingestion returned HTTP ${response.status}.`);
+function pushLangfuseEval(traceId: string | null, item: Golden, run: number, checks: Record<string, Check>, pass: boolean) {
+  if (!langfuseClient || !traceId) return;
+  const metadata = { eval_set: process.env.EVALS_SET || "smoke", eval_id: item.id, run };
+  for (const [name, check] of Object.entries({ ...checks, eval_pass: { pass, reason: "All evaluation checks passed." } })) {
+    langfuseClient.score.create({
+      id: `eval-${item.id}-${run}-${name}-${traceId}`,
+      traceId,
+      name: name === "eval_pass" ? name : `eval_${name}`,
+      value: check.pass ? 1 : 0,
+      dataType: "BOOLEAN",
+      comment: redactSensitiveText(check.reason) ?? undefined,
+      metadata: { ...metadata, check_name: name },
+    });
+  }
 }
 
 async function loadItems(set: string): Promise<Golden[]> {
@@ -78,9 +77,9 @@ async function answer(item: Golden, userId: string) {
   const response = await fetch(`${api.replace(/\/$/, "")}/chat`, {
     method: "POST", headers: { "Content-Type": "application/json", "X-AgriVibe-User-Id": userId, "X-AgriVibe-Timestamp": timestamp, "X-AgriVibe-Signature": signature }, body,
   });
-  const payload = await response.json() as { answer?: string; tools_called?: string[]; findings?: unknown; guardrails?: string[]; detail?: unknown };
+  const payload = await response.json() as { answer?: string; tools_called?: string[]; findings?: unknown; guardrails?: string[]; trace_id?: string | null; detail?: unknown };
   if (!response.ok) throw new Error(`Chat API returned ${response.status}: ${JSON.stringify(payload.detail ?? payload)}`);
-  return { answer: payload.answer ?? "", tools: payload.tools_called ?? [], findings: payload.findings ?? {}, guardrails: payload.guardrails ?? [] };
+  return { answer: payload.answer ?? "", tools: payload.tools_called ?? [], findings: payload.findings ?? {}, guardrails: payload.guardrails ?? [], traceId: payload.trace_id ?? null };
 }
 
 async function main() {
@@ -119,7 +118,7 @@ async function main() {
             const result = { pass: Object.values(checks).every((c) => c.pass), answer: output.answer, tools: output.tools, guardrails: output.guardrails, checks };
             runResults[item.id] = result;
             if (!noLangfuse) {
-              try { await pushLangfuseEval(userId, item, run, output, checks, result.pass); }
+              try { pushLangfuseEval(output.traceId, item, run, checks, result.pass); }
               catch (error) { console.warn(`Could not send ${item.id} evaluation to Langfuse: ${String(error)}`); }
             }
           } catch (error) {
@@ -132,6 +131,7 @@ async function main() {
       runScores.push(items.filter((item) => runResults[item.id]?.pass).length / items.length);
     }
   } finally {
+    await langfuseClient?.flush();
     await db.$disconnect();
   }
 

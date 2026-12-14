@@ -10,6 +10,7 @@ import { farmerMemoryService, type FarmerMemory } from "./farmer-memory.js";
 import { getFieldSatTool, parseFieldSatResult } from "../fieldsat/client.js";
 import { getPrismaClient } from "../db/prisma.js";
 import { Prisma } from "@prisma/client";
+import { recordModerationTrace, traceChatTurn } from "../observability/langfuse.js";
 
 type Requirements = { field_id: string; crop: string; problem: string; timeframe: string };
 type Finding = { summary: string; data: Record<string, unknown> };
@@ -53,9 +54,11 @@ export async function chat(message: string, userId: string, requestedThreadId?: 
   const started = Date.now();
   const flagged = await moderate(message);
   if (flagged) {
+    const threadId = requestedThreadId || randomUUID();
+    const traceId = await recordModerationTrace({ userId, threadId, question: message, answer: refusal });
     return {
-      message, user_id: userId, thread_id: requestedThreadId || randomUUID(), answer: refusal,
-      tools_called: [], requirements: null, findings: {}, trace_id: null,
+      message, user_id: userId, thread_id: threadId, answer: refusal,
+      tools_called: [], requirements: null, findings: {}, trace_id: traceId,
       guardrails: ["input_flagged"], seconds: (Date.now() - started) / 1000,
     };
   }
@@ -71,7 +74,7 @@ export async function chat(message: string, userId: string, requestedThreadId?: 
     conversation = await db.conversation.create({ data: { id: threadId, userId, title: message.slice(0, 80) }, include: { messages: true } });
   }
   const savedHistory: BaseMessage[] = conversation.messages.reduce<BaseMessage[]>((all, m) => {
-    if (m.role === "user") all.push(new HumanMessage(m.content));
+    if (m.role === "user") all.push(new HumanMessage(m.content.replace(phonePattern, "[REDACTED_PHONE]")));
     else if (m.role === "assistant") all.push(new AIMessage(m.content));
     return all;
   }, []);
@@ -202,28 +205,41 @@ export async function chat(message: string, userId: string, requestedThreadId?: 
     schema: z.object({ decision: z.string().min(1) }),
   });
 
-  const safeMessage = config.GUARDRAILS ? message.replace(phonePattern, "[REDACTED_PHONE]") : message;
+  const safeMessage = message.replace(phonePattern, "[REDACTED_PHONE]");
   const agent = createAgent({
     model: chatModel,
     tools: [listFields, saveRequirements, fieldAgentTool("weather"), fieldAgentTool("farm_context"), askKnowledge, askAdvisory],
     systemPrompt: `${orchestratorPrompt}${savedMemory ? `\n\nThis farmer's saved field is ${savedMemory.field_id} (${savedMemory.crop}). Use it when no field is named.` : ""}`,
   });
 
-  const response = await agent.invoke({ messages: [...state.messages, new HumanMessage(safeMessage)] });
-  const agentMessages = response.messages as BaseMessage[];
-  const last = agentMessages.at(-1);
-  let answer = last instanceof AIMessage ? contentText(last.content) : "";
-  if (config.GUARDRAILS && injectionPattern.test(answer)) {
-    answer = answer.replace(injectionPattern, "[removed by guardrail: instruction-like text in tool output]");
-    guardrails.add("tool_output_injection");
-  }
-  const usedTools = agentMessages.flatMap((item) => item instanceof AIMessage ? (item.tool_calls ?? []).map((call) => call.name) : []);
+  const traced = await traceChatTurn({
+    userId,
+    threadId,
+    question: message,
+    run: async (handler) => {
+      const response = await agent.invoke(
+        { messages: [...state!.messages, new HumanMessage(safeMessage)] },
+        handler ? { callbacks: [handler], runName: "agrivibe-agent" } : undefined,
+      );
+      const agentMessages = response.messages as BaseMessage[];
+      const last = agentMessages.at(-1);
+      let answer = last instanceof AIMessage ? contentText(last.content) : "";
+      if (config.GUARDRAILS && injectionPattern.test(answer)) {
+        answer = answer.replace(injectionPattern, "[removed by guardrail: instruction-like text in tool output]");
+        guardrails.add("tool_output_injection");
+      }
+      const usedTools = agentMessages.flatMap((item) => item instanceof AIMessage ? (item.tool_calls ?? []).map((call) => call.name) : []);
+      return { answer, tools_called: usedTools, guardrails: [...guardrails].sort() };
+    },
+  });
+  const { answer, tools_called: usedTools, guardrails: finalGuardrails } = traced.result;
+  const traceId = traced.traceId;
   // Keep only user/assistant text between turns, matching the original process-local chat memory.
   state.messages = [...state.messages, new HumanMessage(safeMessage), new AIMessage(answer)];
   threads.set(threadId, state);
   await db.$transaction([
     db.chatMessage.create({ data: { conversationId: threadId, role: "user", content: message } }),
-    db.chatMessage.create({ data: { conversationId: threadId, role: "assistant", content: answer, turnData: { tools_called: usedTools, requirements: state.requirements ?? null, findings, guardrails: [...guardrails] } as Prisma.InputJsonValue } }),
+    db.chatMessage.create({ data: { conversationId: threadId, role: "assistant", content: answer, turnData: { tools_called: usedTools, requirements: state.requirements ?? null, findings, guardrails: finalGuardrails, trace_id: traceId } as Prisma.InputJsonValue } }),
     db.conversation.update({ where: { id: threadId }, data: { updatedAt: new Date() } }),
   ]);
 
@@ -235,8 +251,8 @@ export async function chat(message: string, userId: string, requestedThreadId?: 
     tools_called: usedTools,
     requirements: state.requirements ?? null,
     findings,
-    trace_id: null,
-    guardrails: [...guardrails].sort(),
+    trace_id: traceId,
+    guardrails: finalGuardrails,
     seconds: (Date.now() - started) / 1000,
   };
 }

@@ -43,6 +43,12 @@ Au démarrage, Express vérifie/crée l’index Pinecone puis parcourt `backend/
 
 Dans Docker Compose, le conteneur backend applique d’abord les migrations Prisma puis démarre Express; l’indexation automatique a donc lieu ensuite. L’indexation utilise OpenAI Embeddings et écrit des vecteurs dans Pinecone. En mode développement hors Docker, appliquer les migrations (`npm run db:setup`) avant de démarrer Express.
 
+## Traces Langfuse du chat
+
+Quand `LANGFUSE_PUBLIC_KEY` et `LANGFUSE_SECRET_KEY` sont renseignées, le backend crée une trace par tour de chat. L’intégration officielle `@langfuse/langchain` suit l’exécution de l’agent, les générations du modèle et les appels d’outils; elle récupère aussi le modèle et les tokens lorsque LangChain les fournit. La trace est nommée `agrivibe-chat-turn`, associée au `user_id` et à la conversation (`session_id`), avec les outils et garde-fous en métadonnées. Un `LangfuseSpanProcessor` envoie les traces via OpenTelemetry et masque les numéros de téléphone dans les entrées, sorties et métadonnées avant l’export. Les clés restent exclusivement côté backend. Une panne de Langfuse ne bloque pas le chat; `trace_id` vaut alors `null`. L’identifiant est renvoyé au frontend et enregistré dans `turn_data`, afin que les retours utilisateur puissent être associés à la trace.
+
+Le SDK OpenTelemetry est initialisé avant les modules LangChain et arrêté pendant l’arrêt gracieux du backend. `/feedback` utilise le client officiel `@langfuse/client`. Le script d’évaluation attache ses scores à la trace du tour de chat au lieu de créer une seconde trace d’évaluation; les scores sont envoyés via le client SDK. Consultez la [documentation Langfuse sur les traces de qualité](https://langfuse.com/docs/observability/best-practices) et l’[intégration LangChain JS/TS](https://langfuse.com/integrations/frameworks/langchain).
+
 ## Évaluation du chat Node
 
 Le jeu `evals/golden.jsonl` porte les cas Golden du backend Python. `npm run eval -- --set smoke --runs 2` appelle l’API Express locale, vérifie la trajectoire des outils, les appels interdits, les textes interdits et la limite d’appels, puis utilise `JUDGE_MODEL` pour noter les réponses qui passent les contrôles. `--set full` inclut les cas de connaissances et nécessite un index Pinecone avec les documents. Le backend et PostgreSQL doivent être démarrés; FieldSat en mode démo donne les mêmes données d’évaluation à chaque run. Le runner crée puis supprime un compte temporaire par cas.
@@ -75,4 +81,4 @@ Le port TypeScript est dans `src/fieldsat/`. Il expose `list_fields`, `get_weath
 
 Les modèles de requête/réponse, les catégories, le hash stable des PDF, le découpage par page (1000 caractères, chevauchement 150), les paramètres de recherche (top 20 rerankés vers top 4) et les prompts reprennent le backend Python. La mémoire courte des fils reste volatile; le champ et la culture durables sont maintenant dans PostgreSQL. Les variables partagées sont documentées dans `../.env.example`.
 
-L’historique d’`/ask` et l’état de `/chat` restent en mémoire du processus et disparaissent au redémarrage, comme dans le backend Python. Seuls `field_id` et `crop` sont persistés par cette fonctionnalité. Le branchement de traces Langfuse sur les générations du chat reste à terminer.
+L’historique d’`/ask` et l’état de `/chat` restent en mémoire du processus et disparaissent au redémarrage, comme dans le backend Python. Seuls `field_id` et `crop` sont persistés par cette fonctionnalité.

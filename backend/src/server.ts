@@ -1,9 +1,11 @@
+import "./observability/instrumentation.js";
 import { app } from "./app.js";
 import { config } from "./config.js";
 import { disconnectPrisma, getPrismaClient } from "./db/prisma.js";
 import { closeFieldSat, connectFieldSat } from "./fieldsat/client.js";
 import { ensurePineconeIndex } from "./db/pinecone.js";
 import { indexSampleDocuments } from "./services/sample-document-loader.js";
+import { shutdownLangfuseTracing } from "./observability/instrumentation.js";
 
 let server: ReturnType<typeof app.listen> | undefined;
 async function start() {
@@ -21,6 +23,7 @@ void start().catch((error) => {
 async function shutdown(signal: string) {
   console.info(`${signal}: shutting down AgriVibe API`);
   await closeFieldSat();
+  await shutdownLangfuseTracing();
   if (server) server.close(() => void disconnectPrisma().finally(() => process.exit(0)));
   else await disconnectPrisma().finally(() => process.exit(0));
 }

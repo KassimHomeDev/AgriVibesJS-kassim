@@ -30,6 +30,34 @@ docker compose down
 
 Les données PostgreSQL restent dans le volume Docker `agrivibe-postgres`.
 
+## Préparer Docker sur un VPS Linux
+
+Le script `scripts/install-docker.sh` installe Docker Engine, Buildx et le plugin Docker Compose depuis les dépôts officiels sur Ubuntu, Debian, RHEL, Rocky Linux, AlmaLinux, CentOS Stream ou Fedora. Il détecte une installation déjà présente, active le service au démarrage et vérifie `docker compose`. Il ne lance pas les services AgriVibe et ne donne pas automatiquement à l’utilisateur courant l’accès au groupe `docker`.
+
+Après avoir cloné le dépôt sur le VPS, depuis `nextjsAgriibes/` :
+
+```bash
+sudo bash scripts/install-docker.sh
+docker --version
+docker compose version
+```
+
+Configurez ensuite le `.env` sur le VPS et démarrez AgriVibe avec la commande Docker Compose ci-dessus. N’envoyez pas le `.env` dans GitHub.
+
+## Déploiement automatique avec GitHub Actions
+
+Le workflow `.github/workflows/deploy.yml` déploie le dépôt sur le VPS à chaque push sur `main`. Il peut aussi être lancé manuellement depuis l’onglet **Actions** de GitHub avec **Run workflow**. Le VPS doit déjà avoir Git, Docker Engine et Docker Compose installés.
+
+Dans **Settings → Secrets and variables → Actions**, configurez les secrets suivants :
+
+- `SSH_HOST` : adresse IP ou nom d’hôte du VPS ;
+- `SSH_USER` : nom du compte Linux autorisé à se connecter au VPS ;
+- `SSH_KEY` : clé privée SSH autorisée pour le compte `SSH_USER`.
+
+Au premier déploiement, le workflow clone le dépôt dans `$HOME/AgriVibesJS-kassim` pour le compte défini par `SSH_USER`. Créez auparavant le fichier `$HOME/AgriVibesJS-kassim/.env` sur le VPS à partir de `.env.example` et renseignez les valeurs de production. Le workflow ne copie ni ne remplace ce fichier. Chaque déploiement récupère la branche `main` et exécute `docker compose up --build --detach --remove-orphans`. Le volume PostgreSQL nommé est conservé.
+
+Le dépôt est récupéré par le VPS avec son URL HTTPS. Si le dépôt GitHub est privé, il faudra aussi configurer un accès Git en lecture sur le VPS avant le premier déploiement.
+
 ## PostgreSQL local sans Dockeriser les applications
 
 Set the PostgreSQL values in `.env`, then start the database and initialize the memory schema/accounts:

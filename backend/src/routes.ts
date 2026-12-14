@@ -3,6 +3,7 @@ import multer from "multer";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { config } from "./config.js";
+import { langfuseClient, redactSensitiveText } from "./observability/langfuse.js";
 import { askRequestSchema, categorySchema, chatRequestSchema, farmerMemoryUpdateSchema, feedbackRequestSchema, searchRequestSchema, userIdQuerySchema } from "./contracts.js";
 import { chat } from "./services/chat.js";
 import { farmerMemoryService } from "./services/farmer-memory.js";
@@ -107,22 +108,21 @@ router.post("/chat", async (request, response) => {
 router.post("/feedback", async (request, response) => {
   const parsed = feedbackRequestSchema.safeParse(request.body);
   if (!parsed.success) return response.status(422).json({ detail: parsed.error.flatten() });
-  if (!config.LANGFUSE_PUBLIC_KEY || !config.LANGFUSE_SECRET_KEY) {
+  if (!langfuseClient) {
     return response.status(503).json({ detail: "Feedback needs Langfuse, and the Langfuse keys are not set." });
   }
-  const credentials = Buffer.from(`${config.LANGFUSE_PUBLIC_KEY}:${config.LANGFUSE_SECRET_KEY}`).toString("base64");
-  const result = await fetch(`${config.LANGFUSE_BASE_URL.replace(/\/$/, "")}/api/public/scores`, {
-    method: "POST",
-    headers: { Authorization: `Basic ${credentials}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
+  try {
+    langfuseClient.score.create({
       traceId: parsed.data.trace_id,
       name: "user_feedback",
       value: parsed.data.positive ? 1 : 0,
       dataType: "BOOLEAN",
-      comment: parsed.data.comment,
-    }),
-  });
-  if (!result.ok) return response.status(502).json({ detail: "Langfuse could not record this feedback." });
+      comment: redactSensitiveText(parsed.data.comment) ?? undefined,
+    });
+    await langfuseClient.flush();
+  } catch {
+    return response.status(502).json({ detail: "Langfuse could not record this feedback." });
+  }
   return response.status(204).end();
 });
 
