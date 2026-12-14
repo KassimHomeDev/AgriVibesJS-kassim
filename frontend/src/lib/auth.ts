@@ -40,6 +40,10 @@ function configuredUsers(): ConfiguredUser[] {
   return users;
 }
 
+export function getLoginOptions(): Array<Pick<SessionUser, "id" | "name">> {
+  return configuredUsers().map(({ id, name }) => ({ id, name }));
+}
+
 function sessionSecret() {
   const env = environment();
   const secret = envValue(env, "AUTH_SESSION_SECRET");
@@ -59,8 +63,8 @@ function sign(payload: string) {
   return createHmac("sha256", sessionSecret()).update(payload).digest("base64url");
 }
 
-export function authenticate(email: string, password: string): SessionUser | null {
-  const user = configuredUsers().find((candidate) => candidate.email === email.trim().toLowerCase());
+export function authenticate(userId: string, password: string): SessionUser | null {
+  const user = configuredUsers().find((candidate) => candidate.id === userId);
   if (!user || !constantTimeStringEqual(password, user.password)) return null;
   return { id: user.id, name: user.name, email: user.email };
 }

@@ -82,21 +82,42 @@ function AssistantMark() {
 }
 
 function LoginScreen({ onAuthenticated }: { onAuthenticated: (user: SessionUser) => void }) {
-  const [email, setEmail] = useState("");
+  const [users, setUsers] = useState<Array<Pick<SessionUser, "id" | "name">>>([]);
+  const [selectedUserId, setSelectedUserId] = useState("");
+  const [loadingUsers, setLoadingUsers] = useState(true);
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/options", { cache: "no-store" })
+      .then(async (response) => {
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || "Impossible de charger les utilisateurs.");
+        if (!Array.isArray(payload.users)) throw new Error("La liste des utilisateurs est invalide.");
+        if (active) {
+          setUsers(payload.users as Array<Pick<SessionUser, "id" | "name">>);
+          setSelectedUserId(payload.users[0]?.id || "");
+        }
+      })
+      .catch((cause: unknown) => {
+        if (active) setError(cause instanceof Error ? cause.message : "Impossible de charger les utilisateurs.");
+      })
+      .finally(() => { if (active) setLoadingUsers(false); });
+    return () => { active = false; };
+  }, []);
+
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || !selectedUserId) return;
     setBusy(true);
     setError("");
     try {
       const response = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ userId: selectedUserId, password }),
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || "La connexion a échoué.");
@@ -113,14 +134,34 @@ function LoginScreen({ onAuthenticated }: { onAuthenticated: (user: SessionUser)
     <section className="w-full max-w-[400px] rounded-2xl border border-[var(--border)] bg-[var(--background)] p-7 shadow-sm">
       <div className="mb-7 flex items-center gap-3"><AssistantMark/><div><h1 className="text-lg font-semibold">AgriVibe</h1><p className="text-sm text-[var(--subdued)]">Connectez-vous à votre espace agricole</p></div></div>
       <form onSubmit={submit} className="space-y-4">
-        <label className="block space-y-1.5 text-sm font-medium">Adresse e-mail
-          <input required type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} className="h-10 w-full rounded-lg border border-[var(--border)] bg-transparent px-3 font-normal outline-none focus:ring-2 focus:ring-neutral-400" />
-        </label>
+        <fieldset disabled={loadingUsers || busy || !users.length}>
+          <legend className="mb-2 text-sm font-medium">Choisissez votre utilisateur</legend>
+          <div className="grid gap-2">
+            {users.map((user) => {
+              const selected = selectedUserId === user.id;
+              return <button
+                key={user.id}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => { setSelectedUserId(user.id); setError(""); }}
+                className={`flex min-h-12 items-center gap-3 rounded-lg border px-3 text-left text-sm transition-colors ${selected ? "border-[var(--primary)] bg-[var(--soft)]" : "border-[var(--border)] hover:bg-[var(--soft)]"}`}
+              >
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-xs font-semibold dark:bg-neutral-800">
+                  {user.name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase()}
+                </span>
+                <span className="font-medium">{user.name}</span>
+                {selected && <span className="ml-auto text-xs text-[var(--subdued)]">Sélectionné</span>}
+              </button>;
+            })}
+            {loadingUsers && <p className="text-sm text-[var(--subdued)]">Chargement des utilisateurs…</p>}
+            {!loadingUsers && !users.length && <p className="text-sm text-[var(--subdued)]">Aucun utilisateur n’est configuré.</p>}
+          </div>
+        </fieldset>
         <label className="block space-y-1.5 text-sm font-medium">Mot de passe
           <input required type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} className="h-10 w-full rounded-lg border border-[var(--border)] bg-transparent px-3 font-normal outline-none focus:ring-2 focus:ring-neutral-400" />
         </label>
         {error && <p role="alert" className="rounded-lg border border-red-300/60 bg-red-50 px-3 py-2 text-sm text-red-800 dark:bg-red-950/30 dark:text-red-200">{error}</p>}
-        <button disabled={busy} className="flex h-10 w-full items-center justify-center rounded-lg bg-[var(--primary)] px-4 text-sm font-medium text-[var(--primary-foreground)] transition-opacity disabled:opacity-50">{busy ? "Connexion…" : "Se connecter"}</button>
+        <button disabled={busy || loadingUsers || !selectedUserId} className="flex h-10 w-full items-center justify-center rounded-lg bg-[var(--primary)] px-4 text-sm font-medium text-[var(--primary-foreground)] transition-opacity disabled:opacity-50">{busy ? "Connexion…" : "Se connecter"}</button>
       </form>
     </section>
   </main>;

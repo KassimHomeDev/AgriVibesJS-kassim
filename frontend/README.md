@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-Ouvrir <http://localhost:3000>. La page demande une connexion avec l’un des deux comptes définis côté serveur dans `../.env`. Le proxy refuse les demandes de chat sans session valide et transmet au backend l’identifiant associé au compte connecté.
+Ouvrir <http://localhost:3000>. La page affiche les deux comptes définis côté serveur dans `../.env` : choisissez un nom et saisissez le mot de passe de ce compte. Le nom et l’identifiant sont renvoyés par une route publique qui ne révèle ni l’adresse e-mail ni le mot de passe. Le proxy refuse les demandes de chat sans session valide et transmet au backend l’identifiant associé au compte connecté.
 
 ```dotenv
 AGRIVIBE_API=http://127.0.0.1:8000
