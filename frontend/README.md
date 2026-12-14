@@ -22,7 +22,7 @@ AUTH_USER_2_NAME=Amara Silva
 AUTH_USER_2_EMAIL=amara.silva@example.test
 ```
 
-Les paramètres des profils, la clé de session et le secret interne Next.js/Express ne doivent jamais utiliser le préfixe `NEXT_PUBLIC_`. Le cookie de session est signé et marqué `HttpOnly`; il expire après huit heures et est marqué `Secure` en production. Le proxy signe aussi chaque requête envoyée à Express avec `AGRIVIBE_INTERNAL_API_SECRET`.
+Les paramètres des profils, la clé de session et le secret interne Next.js/Express ne doivent jamais utiliser le préfixe `NEXT_PUBLIC_`. Le cookie de session est signé et marqué `HttpOnly`; il expire après huit heures et est marqué `Secure` en production par défaut. `AUTH_COOKIE_SECURE=false` peut désactiver ce drapeau pour un accès HTTP de démonstration uniquement. Le proxy signe aussi chaque requête envoyée à Express avec `AGRIVIBE_INTERNAL_API_SECRET`.
 
 ## Structure
 

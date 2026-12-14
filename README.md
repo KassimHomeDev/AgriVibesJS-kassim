@@ -84,6 +84,8 @@ npm run dev
 
 Ouvrir <http://localhost:3000>, choisir l’un des deux profils configurés dans `.env`, puis cliquer sur **Se connecter**. Le mode exercice ne demande pas de mot de passe : toute personne pouvant accéder au site peut ouvrir les deux profils et consulter leurs historiques. Le proxy Next.js `frontend/src/app/api/chat/route.ts` vérifie la session puis transmet à Express l’identifiant du profil choisi. Les paramètres des profils et `AUTH_SESSION_SECRET` sont lus côté serveur et ne doivent pas être préfixés par `NEXT_PUBLIC_`.
 
+Pour le déploiement Docker avec accès direct en HTTP sur le port 3000, Compose définit `AUTH_COOKIE_SECURE=false` afin que le navigateur renvoie le cookie de session. Cet accès HTTP ne chiffre pas le cookie. Si tu places plus tard un proxy HTTPS devant l’application, définis `AUTH_COOKIE_SECURE=true` dans le `.env` du VPS pour réactiver le drapeau `Secure`.
+
 ## Services Node
 
 Dans un premier terminal, démarrez FieldSat MCP :

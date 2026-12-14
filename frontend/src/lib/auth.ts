@@ -56,6 +56,13 @@ function sign(payload: string) {
   return createHmac("sha256", sessionSecret()).update(payload).digest("base64url");
 }
 
+function secureCookieEnabled() {
+  const override = process.env.AUTH_COOKIE_SECURE?.trim().toLowerCase();
+  if (override === "true") return true;
+  if (override === "false") return false;
+  return process.env.NODE_ENV === "production";
+}
+
 export function selectLoginUser(userId: string): SessionUser | null {
   const user = configuredUsers().find((candidate) => candidate.id === userId);
   if (!user) return null;
@@ -94,7 +101,7 @@ export function getSessionUser(request: Request): SessionUser | null {
 export function setSessionCookie(response: import("next/server").NextResponse, user: SessionUser) {
   response.cookies.set(COOKIE_NAME, createSession(user), {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: secureCookieEnabled(),
     sameSite: "lax",
     path: "/",
     maxAge: SESSION_SECONDS,
@@ -104,7 +111,7 @@ export function setSessionCookie(response: import("next/server").NextResponse, u
 export function clearSessionCookie(response: import("next/server").NextResponse) {
   response.cookies.set(COOKIE_NAME, "", {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: secureCookieEnabled(),
     sameSite: "lax",
     path: "/",
     maxAge: 0,
