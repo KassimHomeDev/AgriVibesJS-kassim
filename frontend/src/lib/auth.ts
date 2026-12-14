@@ -1,4 +1,4 @@
-import { createHmac, createHash, timingSafeEqual } from "node:crypto";
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { loadEnvConfig } from "@next/env";
 import { resolve } from "node:path";
 
@@ -6,7 +6,7 @@ const COOKIE_NAME = "agrivibe_session";
 const SESSION_SECONDS = 8 * 60 * 60;
 
 export type SessionUser = { id: string; name: string; email: string };
-type ConfiguredUser = SessionUser & { password: string };
+type ConfiguredUser = SessionUser;
 
 function environment() {
   return loadEnvConfig(
@@ -27,10 +27,9 @@ function configuredUsers(): ConfiguredUser[] {
     id: envValue(env, `AUTH_USER_${number}_ID`),
     name: envValue(env, `AUTH_USER_${number}_NAME`),
     email: envValue(env, `AUTH_USER_${number}_EMAIL`).toLowerCase(),
-    password: envValue(env, `AUTH_USER_${number}_PASSWORD`),
   }));
 
-  if (users.some((user) => !user.id || !user.name || !user.email || !user.password)) {
+  if (users.some((user) => !user.id || !user.name || !user.email)) {
     throw new Error("Authentication accounts are not configured.");
   }
   if (new Set(users.map((user) => user.id)).size !== users.length ||
@@ -53,19 +52,13 @@ function sessionSecret() {
   return secret;
 }
 
-function constantTimeStringEqual(left: string, right: string) {
-  const leftHash = createHash("sha256").update(left).digest();
-  const rightHash = createHash("sha256").update(right).digest();
-  return timingSafeEqual(leftHash, rightHash);
-}
-
 function sign(payload: string) {
   return createHmac("sha256", sessionSecret()).update(payload).digest("base64url");
 }
 
-export function authenticate(userId: string, password: string): SessionUser | null {
+export function selectLoginUser(userId: string): SessionUser | null {
   const user = configuredUsers().find((candidate) => candidate.id === userId);
-  if (!user || !constantTimeStringEqual(password, user.password)) return null;
+  if (!user) return null;
   return { id: user.id, name: user.name, email: user.email };
 }
 

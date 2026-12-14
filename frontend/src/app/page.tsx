@@ -85,7 +85,6 @@ function LoginScreen({ onAuthenticated }: { onAuthenticated: (user: SessionUser)
   const [users, setUsers] = useState<Array<Pick<SessionUser, "id" | "name">>>([]);
   const [selectedUserId, setSelectedUserId] = useState("");
   const [loadingUsers, setLoadingUsers] = useState(true);
-  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -117,11 +116,10 @@ function LoginScreen({ onAuthenticated }: { onAuthenticated: (user: SessionUser)
       const response = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId: selectedUserId, password }),
+        body: JSON.stringify({ userId: selectedUserId }),
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || "La connexion a échoué.");
-      setPassword("");
       onAuthenticated(payload.user as SessionUser);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "La connexion a échoué.");
@@ -157,9 +155,7 @@ function LoginScreen({ onAuthenticated }: { onAuthenticated: (user: SessionUser)
             {!loadingUsers && !users.length && <p className="text-sm text-[var(--subdued)]">Aucun utilisateur n’est configuré.</p>}
           </div>
         </fieldset>
-        <label className="block space-y-1.5 text-sm font-medium">Mot de passe
-          <input required type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} className="h-10 w-full rounded-lg border border-[var(--border)] bg-transparent px-3 font-normal outline-none focus:ring-2 focus:ring-neutral-400" />
-        </label>
+        <p className="text-xs text-[var(--subdued)]">Mode exercice : la sélection d’un profil ouvre directement son espace.</p>
         {error && <p role="alert" className="rounded-lg border border-red-300/60 bg-red-50 px-3 py-2 text-sm text-red-800 dark:bg-red-950/30 dark:text-red-200">{error}</p>}
         <button disabled={busy || loadingUsers || !selectedUserId} className="flex h-10 w-full items-center justify-center rounded-lg bg-[var(--primary)] px-4 text-sm font-medium text-[var(--primary-foreground)] transition-opacity disabled:opacity-50">{busy ? "Connexion…" : "Se connecter"}</button>
       </form>

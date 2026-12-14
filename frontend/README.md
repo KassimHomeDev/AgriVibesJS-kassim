@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-Ouvrir <http://localhost:3000>. La page affiche les deux comptes définis côté serveur dans `../.env` : choisissez un nom et saisissez le mot de passe de ce compte. Le nom et l’identifiant sont renvoyés par une route publique qui ne révèle ni l’adresse e-mail ni le mot de passe. Le proxy refuse les demandes de chat sans session valide et transmet au backend l’identifiant associé au compte connecté.
+Ouvrir <http://localhost:3000>. La page affiche les deux comptes définis côté serveur dans `../.env` : choisissez un nom puis cliquez sur **Se connecter** pour ouvrir cet espace. C’est un accès de démonstration sans mot de passe : toute personne qui peut ouvrir le site peut choisir les deux profils et consulter leurs conversations. Le proxy transmet au backend l’identifiant associé au profil sélectionné.
 
 ```dotenv
 AGRIVIBE_API=http://127.0.0.1:8000
@@ -17,14 +17,12 @@ AUTH_SESSION_SECRET=une-cle-aleatoire-d-au-moins-32-caracteres
 AUTH_USER_1_ID=farmer-001
 AUTH_USER_1_NAME=Nimal Perera
 AUTH_USER_1_EMAIL=nimal.perera@example.test
-AUTH_USER_1_PASSWORD=mot-de-passe-long-et-aleatoire
 AUTH_USER_2_ID=farmer-002
 AUTH_USER_2_NAME=Amara Silva
 AUTH_USER_2_EMAIL=amara.silva@example.test
-AUTH_USER_2_PASSWORD=un-autre-mot-de-passe-aleatoire
 ```
 
-Les identifiants, la clé de session et le secret interne Next.js/Express ne doivent jamais utiliser le préfixe `NEXT_PUBLIC_`. La session est signée, stockée dans un cookie `HttpOnly`, et expire après huit heures. En production, le cookie est également marqué `Secure`. Le proxy signe aussi chaque requête personnelle envoyée à Express avec `AGRIVIBE_INTERNAL_API_SECRET`.
+Les paramètres des profils, la clé de session et le secret interne Next.js/Express ne doivent jamais utiliser le préfixe `NEXT_PUBLIC_`. Le cookie de session est signé et marqué `HttpOnly`; il expire après huit heures et est marqué `Secure` en production. Le proxy signe aussi chaque requête envoyée à Express avec `AGRIVIBE_INTERNAL_API_SECRET`.
 
 ## Structure
 

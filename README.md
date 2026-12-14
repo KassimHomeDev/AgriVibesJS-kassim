@@ -82,7 +82,7 @@ cd frontend
 npm run dev
 ```
 
-Ouvrir <http://localhost:3000> et se connecter avec l’un des deux comptes configurés dans `.env`. Le proxy Next.js `frontend/src/app/api/chat/route.ts` vérifie la session puis transmet à Express l’identifiant du compte connecté. Les comptes et `AUTH_SESSION_SECRET` sont lus côté serveur et ne doivent pas être préfixés par `NEXT_PUBLIC_`.
+Ouvrir <http://localhost:3000>, choisir l’un des deux profils configurés dans `.env`, puis cliquer sur **Se connecter**. Le mode exercice ne demande pas de mot de passe : toute personne pouvant accéder au site peut ouvrir les deux profils et consulter leurs historiques. Le proxy Next.js `frontend/src/app/api/chat/route.ts` vérifie la session puis transmet à Express l’identifiant du profil choisi. Les paramètres des profils et `AUTH_SESSION_SECRET` sont lus côté serveur et ne doivent pas être préfixés par `NEXT_PUBLIC_`.
 
 ## Services Node
 
