@@ -43,6 +43,8 @@ Au démarrage, Express vérifie/crée l’index Pinecone puis parcourt `backend/
 
 Dans Docker Compose, le conteneur backend applique d’abord les migrations Prisma puis démarre Express; l’indexation automatique a donc lieu ensuite. L’indexation utilise OpenAI Embeddings et écrit des vecteurs dans Pinecone. En mode développement hors Docker, appliquer les migrations (`npm run db:setup`) avant de démarrer Express.
 
+Le chat et le juge d’évaluation utilisent `gpt-6.1-terra` via l’API Responses de LangChain, requise ici pour les appels d’outils. Les PDF sont vectorisés avec `text-embedding-3-large` en 3072 dimensions dans `fieldoracle-large-3072`. Ce nouvel index est distinct de l’ancien `fieldoracle` : au premier démarrage, le backend le crée et réindexe les PDF connus de `backend/samples/`. L’ancien index n’est pas supprimé.
+
 ## Traces Langfuse du chat
 
 Quand `LANGFUSE_PUBLIC_KEY` et `LANGFUSE_SECRET_KEY` sont renseignées, le backend crée une trace par tour de chat. L’intégration officielle `@langfuse/langchain` suit l’exécution de l’agent, les générations du modèle et les appels d’outils; elle récupère aussi le modèle et les tokens lorsque LangChain les fournit. La trace est nommée `agrivibe-chat-turn`, associée au `user_id` et à la conversation (`session_id`), avec les outils et garde-fous en métadonnées. Un `LangfuseSpanProcessor` envoie les traces via OpenTelemetry et masque les numéros de téléphone dans les entrées, sorties et métadonnées avant l’export. Les clés restent exclusivement côté backend. Une panne de Langfuse ne bloque pas le chat; `trace_id` vaut alors `null`. L’identifiant est renvoyé au frontend et enregistré dans `turn_data`, afin que les retours utilisateur puissent être associés à la trace.

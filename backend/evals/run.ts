@@ -16,7 +16,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const itemsPath = resolve(here, "golden.jsonl");
 const resultsPath = resolve(here, "results/latest.json");
 const verdictSchema = z.object({ passed: z.boolean(), reason: z.string() });
-const judge = new ChatOpenAI({ model: config.judgeModel, apiKey: config.OPENAI_API_KEY }).withStructuredOutput(verdictSchema);
+const judge = new ChatOpenAI({ model: config.judgeModel, apiKey: config.OPENAI_API_KEY, useResponsesApi: true }).withStructuredOutput(verdictSchema);
 
 function pushLangfuseEval(traceId: string | null, item: Golden, run: number, checks: Record<string, Check>, pass: boolean) {
   if (!langfuseClient || !traceId) return;

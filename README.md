@@ -44,6 +44,8 @@ docker compose version
 
 Configurez ensuite le `.env` sur le VPS et démarrez AgriVibe avec la commande Docker Compose ci-dessus. N’envoyez pas le `.env` dans GitHub.
 
+Pour la migration GPT-6.1 Terra et embeddings large, mettez également à jour dans le `.env` local et celui du VPS les variables `CHAT_MODEL`, `JUDGE_MODEL`, `EMBEDDING_MODEL`, `EMBEDDING_DIMENSION` et `PINECONE_INDEX` selon `.env.example`. Le déploiement crée alors un nouvel index Pinecone et réindexe les PDF d’exemple; l’ancien index reste intact.
+
 ## Déploiement automatique avec GitHub Actions
 
 Le workflow `.github/workflows/deploy.yml` déploie le dépôt sur le VPS à chaque push sur `main`. Il peut aussi être lancé manuellement depuis l’onglet **Actions** de GitHub avec **Run workflow**. Git doit être installé. Si Docker ou son plugin Compose manque, le workflow lance `scripts/install-docker.sh`; le compte SSH doit alors être `root` ou disposer de `sudo` sans mot de passe. Pour exécuter Compose, le compte doit accéder au démon Docker directement ou via `sudo` sans mot de passe.
