@@ -11,7 +11,7 @@ export async function GET() {
     );
   } catch {
     return NextResponse.json(
-      { error: "La configuration de connexion n’est pas disponible sur le serveur." },
+      { error: "Sign-in configuration is unavailable on the server." },
       { status: 503, headers: { "Cache-Control": "no-store" } },
     );
   }

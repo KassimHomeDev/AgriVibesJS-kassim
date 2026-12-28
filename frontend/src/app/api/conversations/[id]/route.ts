@@ -7,9 +7,9 @@ const env = loadEnvConfig(resolve(process.cwd(), ".."), process.env.NODE_ENV !==
 export const runtime = "nodejs";
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
   const user = getSessionUser(request);
-  if (!user) return NextResponse.json({ error: "Connectez-vous." }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Sign in to continue." }, { status: 401 });
   const api = process.env.AGRIVIBE_API?.trim() || env.AGRIVIBE_API?.trim();
-  if (!api) return NextResponse.json({ error: "Backend non configuré." }, { status: 503 });
+  if (!api) return NextResponse.json({ error: "Backend is not configured." }, { status: 503 });
   const { id } = await context.params;
   const path = `/conversations/${encodeURIComponent(id)}?user_id=${encodeURIComponent(user.id)}`;
   const response = await fetch(`${api.replace(/\/$/, "")}${path}`, { headers: signBackendIdentity(user.id, "GET", path), cache: "no-store" });
@@ -18,9 +18,9 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
 
 async function forward(request: Request, context: { params: Promise<{ id: string }> }, method: "PATCH" | "DELETE") {
   const user = getSessionUser(request);
-  if (!user) return NextResponse.json({ error: "Connectez-vous." }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Sign in to continue." }, { status: 401 });
   const api = process.env.AGRIVIBE_API?.trim() || env.AGRIVIBE_API?.trim();
-  if (!api) return NextResponse.json({ error: "Backend non configuré." }, { status: 503 });
+  if (!api) return NextResponse.json({ error: "Backend is not configured." }, { status: 503 });
   const { id } = await context.params;
   let path = `/conversations/${encodeURIComponent(id)}?user_id=${encodeURIComponent(user.id)}`;
   let body: string | undefined;

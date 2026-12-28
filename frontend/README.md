@@ -1,19 +1,19 @@
 # AgriVibe Next.js frontend
 
-Frontend AgriVibe en Next.js App Router, React, TypeScript et Tailwind CSS. L’interface reprend le style du frontend Gradio existant : barre latérale, chat centré, suggestions, bulles de messages, indicateur de chargement et détails repliables des agents. La barre latérale permet également de consulter, modifier et oublier le champ mémorisé.
+AgriVibe's frontend uses the Next.js App Router, React, TypeScript, and Tailwind CSS. Its interface follows the style of the existing Gradio frontend: a sidebar, centered chat, suggestions, message bubbles, a loading indicator, and collapsible agent details. The sidebar also lets users view, edit, and forget their saved field.
 
-## Démarrer
+## Start the frontend
 
 ```bash
 npm install
 npm run dev
 ```
 
-Ouvrir <http://localhost:3000>. La page affiche les deux comptes définis côté serveur dans `../.env` : choisissez un nom puis cliquez sur **Se connecter** pour ouvrir cet espace. C’est un accès de démonstration sans mot de passe : toute personne qui peut ouvrir le site peut choisir les deux profils et consulter leurs conversations. Le proxy transmet au backend l’identifiant associé au profil sélectionné.
+Open <http://localhost:3000>. The page displays the two accounts configured on the server in `../.env`: choose a name, then click **Sign in** to open that profile. This is a passwordless demo login: anyone who can access the site can select either profile and view its conversations. The proxy forwards the ID associated with the selected profile to the backend.
 
 ```dotenv
 AGRIVIBE_API=http://127.0.0.1:8000
-AUTH_SESSION_SECRET=une-cle-aleatoire-d-au-moins-32-caracteres
+AUTH_SESSION_SECRET=a-random-secret-with-at-least-32-characters
 AUTH_USER_1_ID=farmer-001
 AUTH_USER_1_NAME=Nimal Perera
 AUTH_USER_1_EMAIL=nimal.perera@example.test
@@ -22,16 +22,16 @@ AUTH_USER_2_NAME=Amara Silva
 AUTH_USER_2_EMAIL=amara.silva@example.test
 ```
 
-Les paramètres des profils, la clé de session et le secret interne Next.js/Express ne doivent jamais utiliser le préfixe `NEXT_PUBLIC_`. Le cookie de session est signé et marqué `HttpOnly`; il expire après huit heures et est marqué `Secure` en production par défaut. `AUTH_COOKIE_SECURE=false` peut désactiver ce drapeau pour un accès HTTP de démonstration uniquement. Le proxy signe aussi chaque requête envoyée à Express avec `AGRIVIBE_INTERNAL_API_SECRET`.
+Never use the `NEXT_PUBLIC_` prefix for profile settings, the session key, or the internal Next.js/Express secret. The session cookie is signed and marked `HttpOnly`; it expires after eight hours and is marked `Secure` in production by default. `AUTH_COOKIE_SECURE=false` can disable this flag for demo access over HTTP only. The proxy also signs every request sent to Express with `AGRIVIBE_INTERNAL_API_SECRET`.
 
 ## Structure
 
-- `src/app/page.tsx` : interface de chat et état client.
-- `src/app/api/auth/` : connexion, session et déconnexion.
-- `src/app/api/memory/route.ts` : proxy de gestion de la mémoire vers Express, avec l’identité de la session côté serveur.
-- `src/lib/auth.ts` : validation des comptes du `.env` et gestion du cookie de session.
-- `src/app/globals.css` : palette neutre, prise en charge du thème système et petites règles Tailwind/CSS.
-- `src/app/api/chat/route.ts` : proxy serveur vers le backend Express.
-- `public/agrivibe.svg` : avatar repris du frontend Gradio.
+- `src/app/page.tsx`: chat interface and client state.
+- `src/app/api/auth/`: sign-in, session, and sign-out routes.
+- `src/app/api/memory/route.ts`: proxy for managing memory through Express, using the server-side session identity.
+- `src/lib/auth.ts`: validation of `.env` accounts and session-cookie management.
+- `src/app/globals.css`: neutral palette, system-theme support, and small Tailwind/CSS rules.
+- `src/app/api/chat/route.ts`: server-side proxy to the Express backend.
+- `public/agrivibe.svg`: avatar reused from the Gradio frontend.
 
-Le backend Express renvoie les réponses `/chat`, constats et outils appelés. L’historique sidebar, le feedback et les endpoints `/threads` ne sont pas encore connectés dans cette première version Next.js.
+The Express backend returns `/chat` responses, findings, and the tools that were called. The sidebar conversation history, feedback, and `/threads` endpoints are not yet connected in this initial Next.js version.

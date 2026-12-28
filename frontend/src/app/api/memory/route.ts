@@ -25,9 +25,9 @@ function authenticatedUser(request: Request) {
 export async function GET(request: Request) {
   let user;
   try { user = authenticatedUser(request); } catch {
-    return NextResponse.json({ error: "La connexion n’est pas configurée." }, { status: 503 });
+    return NextResponse.json({ error: "Sign-in is not configured." }, { status: 503 });
   }
-  if (!user) return NextResponse.json({ error: "Connectez-vous pour continuer." }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Sign in to continue." }, { status: 401 });
 
   try {
     const path = `/memory?user_id=${encodeURIComponent(user.id)}`;
@@ -37,25 +37,25 @@ export async function GET(request: Request) {
     });
     return NextResponse.json(await response.json(), { status: response.status, headers: { "Cache-Control": "no-store" } });
   } catch {
-    return NextResponse.json({ error: "La mémoire agricole est momentanément inaccessible." }, { status: 502 });
+    return NextResponse.json({ error: "Farm memory is temporarily unavailable." }, { status: 502 });
   }
 }
 
 export async function PUT(request: Request) {
-  if (!isSameOriginRequest(request)) return NextResponse.json({ error: "Requête refusée." }, { status: 403 });
+  if (!isSameOriginRequest(request)) return NextResponse.json({ error: "Request rejected." }, { status: 403 });
   let user;
   try { user = authenticatedUser(request); } catch {
-    return NextResponse.json({ error: "La connexion n’est pas configurée." }, { status: 503 });
+    return NextResponse.json({ error: "Sign-in is not configured." }, { status: 503 });
   }
-  if (!user) return NextResponse.json({ error: "Connectez-vous pour continuer." }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Sign in to continue." }, { status: 401 });
 
   let body: { field_id?: unknown; crop?: unknown };
   try { body = await request.json(); } catch {
-    return NextResponse.json({ error: "Données invalides." }, { status: 400 });
+    return NextResponse.json({ error: "Invalid data." }, { status: 400 });
   }
   if (typeof body.field_id !== "string" || !body.field_id.trim() || body.field_id.length > 100 ||
       typeof body.crop !== "string" || !body.crop.trim() || body.crop.length > 100) {
-    return NextResponse.json({ error: "Indiquez un identifiant de champ et une culture valides." }, { status: 422 });
+    return NextResponse.json({ error: "Provide a valid field ID and crop." }, { status: 422 });
   }
 
   try {
@@ -72,17 +72,17 @@ export async function PUT(request: Request) {
     });
     return NextResponse.json(await response.json(), { status: response.status, headers: { "Cache-Control": "no-store" } });
   } catch {
-    return NextResponse.json({ error: "La mémoire agricole est momentanément inaccessible." }, { status: 502 });
+    return NextResponse.json({ error: "Farm memory is temporarily unavailable." }, { status: 502 });
   }
 }
 
 export async function DELETE(request: Request) {
-  if (!isSameOriginRequest(request)) return NextResponse.json({ error: "Requête refusée." }, { status: 403 });
+  if (!isSameOriginRequest(request)) return NextResponse.json({ error: "Request rejected." }, { status: 403 });
   let user;
   try { user = authenticatedUser(request); } catch {
-    return NextResponse.json({ error: "La connexion n’est pas configurée." }, { status: 503 });
+    return NextResponse.json({ error: "Sign-in is not configured." }, { status: 503 });
   }
-  if (!user) return NextResponse.json({ error: "Connectez-vous pour continuer." }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Sign in to continue." }, { status: 401 });
 
   try {
     const path = `/memory?user_id=${encodeURIComponent(user.id)}`;
@@ -93,6 +93,6 @@ export async function DELETE(request: Request) {
     });
     return NextResponse.json(await response.json(), { status: response.status, headers: { "Cache-Control": "no-store" } });
   } catch {
-    return NextResponse.json({ error: "La mémoire agricole est momentanément inaccessible." }, { status: 502 });
+    return NextResponse.json({ error: "Farm memory is temporarily unavailable." }, { status: 502 });
   }
 }

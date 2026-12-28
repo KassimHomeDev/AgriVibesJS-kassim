@@ -1,27 +1,27 @@
 # AgriVibe Express backend
 
-Backend TypeScript/Express en cours de migration depuis `../../backend/` (FastAPI). Les routes publiques gardent les chemins du backend Python.
+TypeScript/Express backend being migrated from `../../backend/` (FastAPI). Public routes keep the same paths as the Python backend.
 
-## Démarrer en développement
+## Start in development
 
 ```bash
 npm install
 npm run dev
 ```
 
-Avant le premier démarrage, créez `nextjsAgriibes/.env` depuis `nextjsAgriibes/.env.example` et renseignez les clés. Les processus Express et FieldSat chargent ce fichier partagé.
+Before the first start, create `nextjsAgriibes/.env` from `nextjsAgriibes/.env.example` and add the required keys. Express and FieldSat load this shared file.
 
-## Farmer memory avec Prisma et PostgreSQL
+## Farmer memory with Prisma and PostgreSQL
 
-La mémoire durable conserve le champ et la culture choisis. L'identité (`id`, e-mail et nom) est synchronisée depuis les deux comptes du `.env`; les mots de passe restent dans le `.env` et ne sont jamais copiés dans PostgreSQL. Le proxy Next.js signe chaque requête `/chat` et `/memory` avec `AGRIVIBE_INTERNAL_API_SECRET`; Express rejette un identifiant utilisateur non signé ou modifié.
+Persistent memory stores the selected field and crop. Identity (`id`, email, and name) is synchronized from the two accounts in `.env`; passwords stay in `.env` and are never copied to PostgreSQL. The Next.js proxy signs each `/chat` and `/memory` request with `AGRIVIBE_INTERNAL_API_SECRET`; Express rejects an unsigned or modified user ID.
 
-Depuis `nextjsAgriibes/`, démarrez PostgreSQL en local :
+From `nextjsAgriibes/`, start PostgreSQL locally:
 
 ```bash
 docker compose --env-file .env up -d postgres
 ```
 
-Puis, dans `backend/`, appliquez la migration, synchronisez les utilisateurs et lancez les tests :
+Then, from `backend/`, apply the migration, synchronize users, and run the checks:
 
 ```bash
 npm install
@@ -29,58 +29,58 @@ npm run db:setup
 npm test
 ```
 
-Le test PostgreSQL vérifie la persistance après reconnexion. Il est ignoré si la base n'est pas démarrée. Le port de développement est publié uniquement sur `127.0.0.1:5432`.
+The PostgreSQL test checks persistence after reconnecting. It is skipped if the database is not running. The development port is published only on `127.0.0.1:5432`.
 
-Le chat lit cette mémoire à chaque tour. Quand aucun autre champ n'est mentionné, `field_id` et `crop` mémorisés fournissent le contexte aux agents météo et satellite. Lorsque l'orchestrateur identifie un autre champ, l'outil `save_requirements` met à jour cette mémoire par `upsert` (même `user_id`, nouveau champ/culture). La mémoire ne contient pas l'historique des conversations.
+The chat reads this memory on every turn. If no other field is mentioned, the saved `field_id` and `crop` provide context to the weather and satellite agents. When the orchestrator identifies another field, the `save_requirements` tool updates this memory with an `upsert` (same `user_id`, new field/crop). Memory does not contain conversation history.
 
-Les routes `/memory` sont protégées par la signature interne du proxy Next.js. Le proxy prend l'identité dans la session signée, et Express vérifie cette signature avant de lire ou modifier les données. Les requêtes de lecture, modification et suppression utilisent l'identifiant utilisateur validé; une mémoire est indexée par `user_id` et reliée à `User` avec suppression en cascade. Les tests unitaires couvrent la lecture, la modification, la suppression et l'isolation entre deux comptes; le test d'intégration PostgreSQL couvre la persistance après reconnexion.
+The `/memory` routes are protected by the Next.js proxy's internal signature. The proxy gets the identity from the signed session, and Express verifies the signature before reading or changing data. Read, update, and delete requests use the validated user ID; memory is indexed by `user_id` and linked to `User` with cascading deletion. Unit tests cover reading, updating, deletion, and isolation between two accounts; the PostgreSQL integration test covers persistence after reconnecting.
 
-Commandes de vérification depuis `backend/` : `npm run db:setup` puis `npm test`. Les résultats doivent être consignés dans le rapport d'évaluation après leur exécution dans l'environnement local.
+Verification commands from `backend/`: `npm run db:setup`, then `npm test`. Record the results in the evaluation report after running them in the local environment.
 
-## Indexation automatique des PDF d’exemple
+## Automatic indexing of sample PDFs
 
-Au démarrage, Express vérifie/crée l’index Pinecone puis parcourt `backend/samples/`. Les trois fichiers connus sont associés à leur catégorie et indexés avec le même pipeline que `POST /documents`. PostgreSQL conserve leur empreinte SHA-256 et leurs métadonnées d’indexation dans `indexed_documents`; les fichiers inchangés sont ignorés aux redémarrages. Un PDF modifié est réindexé et ses anciens vecteurs sont supprimés. Une nouvelle catégorie doit être ajoutée au mapping de `src/services/sample-document-loader.ts`.
+At startup, Express checks or creates the Pinecone index, then scans `backend/samples/`. The three known files are assigned to their categories and indexed with the same pipeline as `POST /documents`. PostgreSQL stores their SHA-256 fingerprints and indexing metadata in `indexed_documents`; unchanged files are skipped on subsequent starts. A modified PDF is re-indexed and its old vectors are deleted. Add any new category to the mapping in `src/services/sample-document-loader.ts`.
 
-Dans Docker Compose, le conteneur backend applique d’abord les migrations Prisma puis démarre Express; l’indexation automatique a donc lieu ensuite. L’indexation utilise OpenAI Embeddings et écrit des vecteurs dans Pinecone. En mode développement hors Docker, appliquer les migrations (`npm run db:setup`) avant de démarrer Express.
+With Docker Compose, the backend container first applies Prisma migrations and then starts Express; automatic indexing runs afterward. Indexing uses OpenAI Embeddings and writes vectors to Pinecone. When developing outside Docker, apply the migrations (`npm run db:setup`) before starting Express.
 
-Le chat et le juge d’évaluation utilisent `gpt-6.1-terra` via l’API Responses de LangChain, requise ici pour les appels d’outils. Les PDF sont vectorisés avec `text-embedding-3-large` en 3072 dimensions dans `fieldoracle-large-3072`. Ce nouvel index est distinct de l’ancien `fieldoracle` : au premier démarrage, le backend le crée et réindexe les PDF connus de `backend/samples/`. L’ancien index n’est pas supprimé.
+The chat and evaluation judge use `gpt-6.1-terra` through LangChain's Responses API, which is required here for tool calls. PDFs are embedded with `text-embedding-3-large` at 3072 dimensions in `fieldoracle-large-3072`. This new index is separate from the old `fieldoracle`: on the first start, the backend creates the new index and re-indexes the known PDFs in `backend/samples/`. The old index is not deleted.
 
-## Traces Langfuse du chat
+## Langfuse chat traces
 
-Quand `LANGFUSE_PUBLIC_KEY` et `LANGFUSE_SECRET_KEY` sont renseignées, le backend crée une trace par tour de chat. L’intégration officielle `@langfuse/langchain` suit l’exécution de l’agent, les générations du modèle et les appels d’outils; elle récupère aussi le modèle et les tokens lorsque LangChain les fournit. La trace est nommée `agrivibe-chat-turn`, associée au `user_id` et à la conversation (`session_id`), avec les outils et garde-fous en métadonnées. Un `LangfuseSpanProcessor` envoie les traces via OpenTelemetry et masque les numéros de téléphone dans les entrées, sorties et métadonnées avant l’export. Les clés restent exclusivement côté backend. Une panne de Langfuse ne bloque pas le chat; `trace_id` vaut alors `null`. L’identifiant est renvoyé au frontend et enregistré dans `turn_data`, afin que les retours utilisateur puissent être associés à la trace.
+When `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` are set, the backend creates one trace per chat turn. The official `@langfuse/langchain` integration traces agent execution, model generations, and tool calls; it also captures the model and token counts when LangChain provides them. The trace is named `agrivibe-chat-turn`, associated with `user_id` and the conversation (`session_id`), and includes tools and guardrails as metadata. A `LangfuseSpanProcessor` sends traces through OpenTelemetry and masks phone numbers in inputs, outputs, and metadata before export. Keys remain exclusively on the backend. A Langfuse outage does not block chat; `trace_id` is then `null`. The ID is returned to the frontend and saved in `turn_data` so user feedback can be associated with the trace.
 
-Le SDK OpenTelemetry est initialisé avant les modules LangChain et arrêté pendant l’arrêt gracieux du backend. `/feedback` utilise le client officiel `@langfuse/client`. Le script d’évaluation attache ses scores à la trace du tour de chat au lieu de créer une seconde trace d’évaluation; les scores sont envoyés via le client SDK. Consultez la [documentation Langfuse sur les traces de qualité](https://langfuse.com/docs/observability/best-practices) et l’[intégration LangChain JS/TS](https://langfuse.com/integrations/frameworks/langchain).
+The OpenTelemetry SDK is initialized before LangChain modules and shut down during graceful backend shutdown. `/feedback` uses the official `@langfuse/client`. The evaluation script attaches its scores to the chat-turn trace instead of creating a separate evaluation trace; scores are sent through the SDK client. See the [Langfuse documentation on quality traces](https://langfuse.com/docs/observability/best-practices) and the [LangChain JS/TS integration](https://langfuse.com/integrations/frameworks/langchain).
 
-## Évaluation du chat Node
+## Node chat evaluation
 
-Le jeu `evals/golden.jsonl` porte les cas Golden du backend Python. `npm run eval -- --set smoke --runs 2` appelle l’API Express locale, vérifie la trajectoire des outils, les appels interdits, les textes interdits et la limite d’appels, puis utilise `JUDGE_MODEL` pour noter les réponses qui passent les contrôles. `--set full` inclut les cas de connaissances et nécessite un index Pinecone avec les documents. Le backend et PostgreSQL doivent être démarrés; FieldSat en mode démo donne les mêmes données d’évaluation à chaque run. Le runner crée puis supprime un compte temporaire par cas.
+`evals/golden.jsonl` contains the Golden cases from the Python backend. `npm run eval -- --set smoke --runs 2` calls the local Express API, checks tool trajectories, disallowed calls, disallowed text, and the call limit, then uses `JUDGE_MODEL` to score responses that pass the checks. `--set full` includes knowledge cases and requires a Pinecone index containing the documents. The backend and PostgreSQL must be running; FieldSat demo mode provides the same evaluation data on every run. The runner creates and deletes a temporary account for each case.
 
-Les résultats sont écrits dans `evals/results/latest.json`. Quand les identifiants Langfuse sont définis, chaque cas et ses contrôles sont aussi envoyés comme traces/scorings Langfuse; `--no-langfuse` désactive cet envoi. `npm run eval:gate` applique le seuil `evals/gate.json`, la marge par rapport à `baseline.json` et l’obligation de réussite de tous les cas tagués safety. La baseline initiale est volontairement non calibrée : après une exécution Node représentative et revue, `npm run eval:gate -- --write-baseline` l’établit; il faut relire et versionner ce fichier explicitement. `npm run eval:check` vérifie le typage des scripts d’évaluation.
+Results are written to `evals/results/latest.json`. When Langfuse credentials are set, each case and its checks are also sent as Langfuse traces/scores; `--no-langfuse` disables this. `npm run eval:gate` applies the threshold from `evals/gate.json`, the margin against `baseline.json`, and the requirement that all cases tagged `safety` pass. The initial baseline is intentionally uncalibrated: after a representative Node run and review, `npm run eval:gate -- --write-baseline` establishes it; review and explicitly commit this file. `npm run eval:check` checks the evaluation scripts' types.
 
-Lancez d’abord `npm run dev:fieldsat` dans un terminal, puis `npm run dev` dans un autre. Express découvre les outils MCP au démarrage et ne démarre pas si FieldSat est inaccessible.
+First run `npm run dev:fieldsat` in one terminal, then `npm run dev` in another. Express discovers the MCP tools at startup and will not start if FieldSat is unavailable.
 
-L’API écoute sur `http://127.0.0.1:8000`; sa vérification est `GET /health`. Au démarrage, le backend vérifie l’index `PINECONE_INDEX` : s’il manque, il le crée en serverless avec la dimension configurée, la métrique cosine et le cloud/région configurés, puis attend qu’il soit prêt. Il refuse de démarrer si la dimension ou la métrique d’un index existant ne correspondent pas.
+The API listens at `http://127.0.0.1:8000`; its health check is `GET /health`. At startup, the backend checks the `PINECONE_INDEX`: if it does not exist, it creates it as a serverless index using the configured dimension, cosine metric, and cloud/region, then waits until it is ready. It refuses to start if the dimension or metric of an existing index does not match.
 
-## Routes portées
+## Ported routes
 
-| Méthode | Route | État |
+| Method | Route | Status |
 |---|---|---|
-| `GET` | `/health` | Disponible. |
-| `POST` | `/documents` | PDF, extraction page par page, chunks, embeddings et upsert Pinecone. |
-| `POST` | `/search` | Recherche vectorielle puis reranking Pinecone facultatif. |
-| `POST` | `/ask` | Agent FieldOracle avec résultats et citations. |
-| `POST` | `/chat` | Orchestrateur avec Knowledge et Advisory; état volatile. |
-| `GET` | `/memory` | Lit le champ et la culture enregistrés pour un compte. |
-| `PUT` | `/memory` | Crée ou met à jour le champ et la culture mémorisés. |
-| `DELETE` | `/memory` | Oublie la mémoire persistante du compte. |
-| `POST` | `/feedback` | Envoie un score Langfuse; exige les clés et un `trace_id` existant. |
+| `GET` | `/health` | Available. |
+| `POST` | `/documents` | PDF, page-by-page extraction, chunks, embeddings, and Pinecone upsert. |
+| `POST` | `/search` | Vector search with optional Pinecone reranking. |
+| `POST` | `/ask` | FieldOracle agent with results and citations. |
+| `POST` | `/chat` | Orchestrator with Knowledge and Advisory; volatile state. |
+| `GET` | `/memory` | Reads the field and crop saved for an account. |
+| `PUT` | `/memory` | Creates or updates the saved field and crop. |
+| `DELETE` | `/memory` | Clears the account's persistent memory. |
+| `POST` | `/feedback` | Sends a Langfuse score; requires the keys and an existing `trace_id`. |
 
 ## FieldSat Node MCP
 
-Le port TypeScript est dans `src/fieldsat/`. Il expose `list_fields`, `get_weather_context` et `get_satellite_analysis` en Streamable HTTP, ainsi que le registre `fields://registry` et le prompt `field_health_brief`. `FIELDSAT_DEMO=true` utilise des fixtures; `false` sélectionne Open-Meteo et Copernicus Sentinel-2. L’URL utilisée par Express est `FIELDSAT_URL`.
+The TypeScript port is in `src/fieldsat/`. It exposes `list_fields`, `get_weather_context`, and `get_satellite_analysis` over Streamable HTTP, as well as the `fields://registry` resource and the `field_health_brief` prompt. `FIELDSAT_DEMO=true` uses fixtures; `false` selects Open-Meteo and Copernicus Sentinel-2. Express uses the URL in `FIELDSAT_URL`.
 
-## Parité fonctionnelle
+## Functional parity
 
-Les modèles de requête/réponse, les catégories, le hash stable des PDF, le découpage par page (1000 caractères, chevauchement 150), les paramètres de recherche (top 20 rerankés vers top 4) et les prompts reprennent le backend Python. La mémoire courte des fils reste volatile; le champ et la culture durables sont maintenant dans PostgreSQL. Les variables partagées sont documentées dans `../.env.example`.
+The request/response models, categories, stable PDF hash, page-by-page splitting (1000 characters, 150-character overlap), search settings (top 20 reranked to top 4), and prompts follow the Python backend. Short-term thread memory remains volatile; the field and crop are now stored in PostgreSQL. Shared variables are documented in `../.env.example`.
 
-L’historique d’`/ask` et l’état de `/chat` restent en mémoire du processus et disparaissent au redémarrage, comme dans le backend Python. Seuls `field_id` et `crop` sont persistés par cette fonctionnalité.
+The `/ask` history and `/chat` state remain in process memory and are lost on restart, as in the Python backend. This feature persists only `field_id` and `crop`.

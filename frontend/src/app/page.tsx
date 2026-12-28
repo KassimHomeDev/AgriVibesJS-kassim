@@ -119,10 +119,10 @@ function LoginScreen({ onAuthenticated }: { onAuthenticated: (user: SessionUser)
         body: JSON.stringify({ userId: selectedUserId }),
       });
       const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error || "La connexion a échoué.");
+      if (!response.ok) throw new Error(payload.error || "Sign-in failed.");
       onAuthenticated(payload.user as SessionUser);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "La connexion a échoué.");
+      setError(cause instanceof Error ? cause.message : "Sign-in failed.");
     } finally {
       setBusy(false);
     }
@@ -130,10 +130,10 @@ function LoginScreen({ onAuthenticated }: { onAuthenticated: (user: SessionUser)
 
   return <main className="flex min-h-dvh items-center justify-center bg-[var(--background)] px-5 py-10 text-[var(--foreground)]">
     <section className="w-full max-w-[400px] rounded-2xl border border-[var(--border)] bg-[var(--background)] p-7 shadow-sm">
-      <div className="mb-7 flex items-center gap-3"><AssistantMark/><div><h1 className="text-lg font-semibold">AgriVibe</h1><p className="text-sm text-[var(--subdued)]">Connectez-vous à votre espace agricole</p></div></div>
+      <div className="mb-7 flex items-center gap-3"><AssistantMark/><div><h1 className="text-lg font-semibold">AgriVibe</h1><p className="text-sm text-[var(--subdued)]">Sign in to your farm workspace</p></div></div>
       <form onSubmit={submit} className="space-y-4">
         <fieldset disabled={loadingUsers || busy || !users.length}>
-          <legend className="mb-2 text-sm font-medium">Choisissez votre utilisateur</legend>
+          <legend className="mb-2 text-sm font-medium">Choose your user</legend>
           <div className="grid gap-2">
             {users.map((user) => {
               const selected = selectedUserId === user.id;
@@ -148,16 +148,16 @@ function LoginScreen({ onAuthenticated }: { onAuthenticated: (user: SessionUser)
                   {user.name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase()}
                 </span>
                 <span className="font-medium">{user.name}</span>
-                {selected && <span className="ml-auto text-xs text-[var(--subdued)]">Sélectionné</span>}
+                {selected && <span className="ml-auto text-xs text-[var(--subdued)]">Selected</span>}
               </button>;
             })}
-            {loadingUsers && <p className="text-sm text-[var(--subdued)]">Chargement des utilisateurs…</p>}
-            {!loadingUsers && !users.length && <p className="text-sm text-[var(--subdued)]">Aucun utilisateur n’est configuré.</p>}
+            {loadingUsers && <p className="text-sm text-[var(--subdued)]">Loading users…</p>}
+            {!loadingUsers && !users.length && <p className="text-sm text-[var(--subdued)]">No users are configured.</p>}
           </div>
         </fieldset>
-        <p className="text-xs text-[var(--subdued)]">Mode exercice : la sélection d’un profil ouvre directement son espace.</p>
+        <p className="text-xs text-[var(--subdued)]">Demo mode: selecting a profile opens its workspace directly.</p>
         {error && <p role="alert" className="rounded-lg border border-red-300/60 bg-red-50 px-3 py-2 text-sm text-red-800 dark:bg-red-950/30 dark:text-red-200">{error}</p>}
-        <button disabled={busy || loadingUsers || !selectedUserId} className="flex h-10 w-full items-center justify-center rounded-lg bg-[var(--primary)] px-4 text-sm font-medium text-[var(--primary-foreground)] transition-opacity disabled:opacity-50">{busy ? "Connexion…" : "Se connecter"}</button>
+        <button disabled={busy || loadingUsers || !selectedUserId} className="flex h-10 w-full items-center justify-center rounded-lg bg-[var(--primary)] px-4 text-sm font-medium text-[var(--primary-foreground)] transition-opacity disabled:opacity-50">{busy ? "Signing in…" : "Sign in"}</button>
       </form>
     </section>
   </main>;
@@ -203,10 +203,10 @@ export default function Home() {
     fetch("/api/auth/session", { cache: "no-store" })
       .then(async (response) => {
         const payload = await response.json();
-        if (!response.ok) throw new Error("La configuration de connexion est indisponible.");
+        if (!response.ok) throw new Error("Sign-in configuration is unavailable.");
         setAuthUser(payload.user as SessionUser | null);
       })
-      .catch((error: unknown) => setAuthError(error instanceof Error ? error.message : "La configuration de connexion est indisponible."))
+      .catch((error: unknown) => setAuthError(error instanceof Error ? error.message : "Sign-in configuration is unavailable."))
       .finally(() => setAuthReady(true));
   }, []);
   useEffect(() => { if (authUser) void loadMemory(); }, [authUser, loadMemory]);
@@ -254,7 +254,7 @@ export default function Home() {
   }
 
   async function deleteChat(conversation: Conversation) {
-    if (!window.confirm(`Supprimer « ${conversation.title} » ?`)) return;
+    if (!window.confirm(`Delete “${conversation.title}”?`)) return;
     const response = await fetch(`/api/conversations/${encodeURIComponent(conversation.id)}`, { method: "DELETE" });
     if (response.ok) {
       setConversations((all) => all.filter((item) => item.id !== conversation.id));
@@ -395,7 +395,7 @@ export default function Home() {
         <Icon name="plus" size={16}/><span className="sidebar-new-label">New chat</span>
       </button>
       <div className="sidebar-copy mt-7 px-2 text-xs font-medium text-[var(--subdued)]">Conversations</div>
-      <div className="mt-2 flex-1 space-y-1 overflow-y-auto">{conversations.map((conversation) => <div key={conversation.id} className={`group relative flex rounded-md hover:bg-[var(--soft)] ${threadId === conversation.id ? "bg-[var(--soft)]" : ""}`}><button onClick={() => void openChat(conversation.id)} className="min-w-0 flex-1 truncate px-2 py-2 text-left text-sm">{conversation.title}</button><button aria-label="Options de la discussion" onClick={() => setConversationMenu(conversationMenu === conversation.id ? null : conversation.id)} className="px-2 text-[var(--subdued)]">•••</button>{conversationMenu === conversation.id && <div className="absolute right-1 top-9 z-50 w-40 rounded-lg border border-[var(--border)] bg-[var(--background)] p-1 shadow-lg"><button onClick={() => void renameChat(conversation)} className="w-full rounded px-3 py-2 text-left text-sm hover:bg-[var(--soft)]">Modifier le titre</button><button onClick={() => void deleteChat(conversation)} className="w-full rounded px-3 py-2 text-left text-sm text-red-600 hover:bg-[var(--soft)]">Supprimer</button></div>}</div>)}</div>
+      <div className="mt-2 flex-1 space-y-1 overflow-y-auto">{conversations.map((conversation) => <div key={conversation.id} className={`group relative flex rounded-md hover:bg-[var(--soft)] ${threadId === conversation.id ? "bg-[var(--soft)]" : ""}`}><button onClick={() => void openChat(conversation.id)} className="min-w-0 flex-1 truncate px-2 py-2 text-left text-sm">{conversation.title}</button><button aria-label="Conversation options" onClick={() => setConversationMenu(conversationMenu === conversation.id ? null : conversation.id)} className="px-2 text-[var(--subdued)]">•••</button>{conversationMenu === conversation.id && <div className="absolute right-1 top-9 z-50 w-40 rounded-lg border border-[var(--border)] bg-[var(--background)] p-1 shadow-lg"><button onClick={() => void renameChat(conversation)} className="w-full rounded px-3 py-2 text-left text-sm hover:bg-[var(--soft)]">Rename title</button><button onClick={() => void deleteChat(conversation)} className="w-full rounded px-3 py-2 text-left text-sm text-red-600 hover:bg-[var(--soft)]">Delete</button></div>}</div>)}</div>
       <button onClick={openMemoryManager} className="mt-3 rounded-lg border border-[var(--border)] px-3 py-3 text-left hover:bg-[var(--soft)]">
         <div className="text-xs font-medium">Farm memory</div>
         <div className="mt-1 truncate text-xs text-[var(--subdued)]">{farmerMemory ? `${farmerMemory.field_id} · ${farmerMemory.crop}` : memoryError ? "Could not load saved field" : "No saved field yet"}</div>
@@ -406,7 +406,7 @@ export default function Home() {
           <div className="farmer-details min-w-0"><div className="truncate text-sm font-medium">{farmerName}</div><div className="truncate text-xs text-[var(--subdued)]">{authUser.email}</div></div>
           <button className="ml-auto text-[var(--subdued)]" aria-label="Appearance follows system"><Icon name="sun" size={16}/></button>
         </div>
-        <button onClick={() => void logout()} className="w-full rounded-md px-2 py-2 text-left text-xs text-[var(--subdued)] hover:bg-[var(--soft)]">Se déconnecter</button>
+        <button onClick={() => void logout()} className="w-full rounded-md px-2 py-2 text-left text-xs text-[var(--subdued)] hover:bg-[var(--soft)]">Sign out</button>
       </div>
     </aside>
 

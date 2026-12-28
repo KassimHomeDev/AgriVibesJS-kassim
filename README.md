@@ -1,6 +1,6 @@
-# AgriVibe — application Node.js
+# AgriVibe — Node.js application
 
-Le projet est organisé autour d’un frontend Next.js et d’une API Express indépendante :
+The project is organized around a Next.js frontend and an independent Express API:
 
 ```text
 nextjsAgriibes/
@@ -10,31 +10,30 @@ nextjsAgriibes/
 └── backend/    # Express + TypeScript
 ```
 
-Configure the environment once in `nextjsAgriibes/.env` (create it from `.env.example`).
-Both applications load this root file directly; do not create app-specific `.env` files.
+Configure the environment once in `nextjsAgriibes/.env` (create it from `.env.example`). Both applications load this root file directly; do not create app-specific `.env` files.
 
-## Démarrer tous les services avec Docker Compose
+## Start all services with Docker Compose
 
-Configurez `nextjsAgriibes/.env`, puis depuis ce dossier lancez :
+Configure `nextjsAgriibes/.env`, then run these commands from this directory:
 
 ```bash
 docker compose up --build -d
 docker compose ps
 ```
 
-Compose démarre PostgreSQL, FieldSat MCP, Express et Next.js. L’API applique les migrations Prisma et synchronise les deux comptes au démarrage. Les adresses locales sont `http://localhost:3000` (frontend), `http://localhost:8000/health` (API), `http://localhost:8001/health` (FieldSat) et PostgreSQL `localhost:5432`. Pour arrêter les conteneurs sans supprimer les données :
+Compose starts PostgreSQL, FieldSat MCP, Express, and Next.js. The API applies Prisma migrations and synchronizes the two accounts at startup. The local addresses are `http://localhost:3000` (frontend), `http://localhost:8000/health` (API), `http://localhost:8001/health` (FieldSat), and PostgreSQL at `localhost:5432`. To stop the containers without deleting the data:
 
 ```bash
 docker compose down
 ```
 
-Les données PostgreSQL restent dans le volume Docker `agrivibe-postgres`.
+PostgreSQL data remains in the Docker volume `agrivibe-postgres`.
 
-## Préparer Docker sur un VPS Linux
+## Install Docker on a Linux VPS
 
-Le script `scripts/install-docker.sh` installe Docker Engine, Buildx et le plugin Docker Compose depuis les dépôts officiels sur Ubuntu, Debian, RHEL, Rocky Linux, AlmaLinux, CentOS Stream ou Fedora. Il détecte une installation déjà présente, active le service au démarrage et vérifie `docker compose`. Il ne lance pas les services AgriVibe et ne donne pas automatiquement à l’utilisateur courant l’accès au groupe `docker`.
+The `scripts/install-docker.sh` script installs Docker Engine, Buildx, and the Docker Compose plugin from the official repositories on Ubuntu, Debian, RHEL, Rocky Linux, AlmaLinux, CentOS Stream, or Fedora. It detects an existing installation, enables the service at startup, and verifies `docker compose`. It does not start AgriVibe services or automatically grant the current user access to the `docker` group.
 
-Après avoir cloné le dépôt sur le VPS, depuis `nextjsAgriibes/` :
+After cloning the repository on the VPS, run these commands from `nextjsAgriibes/`:
 
 ```bash
 sudo bash scripts/install-docker.sh
@@ -42,29 +41,29 @@ docker --version
 docker compose version
 ```
 
-Configurez ensuite le `.env` sur le VPS et démarrez AgriVibe avec la commande Docker Compose ci-dessus. N’envoyez pas le `.env` dans GitHub.
+Then configure `.env` on the VPS and start AgriVibe with the Docker Compose command above. Do not commit `.env` to GitHub.
 
-Pour la migration GPT-6.1 Terra et embeddings large, mettez également à jour dans le `.env` local et celui du VPS les variables `CHAT_MODEL`, `JUDGE_MODEL`, `EMBEDDING_MODEL`, `EMBEDDING_DIMENSION` et `PINECONE_INDEX` selon `.env.example`. Le déploiement crée alors un nouvel index Pinecone et réindexe les PDF d’exemple; l’ancien index reste intact.
+For the GPT-6.1 Terra and large embedding migration, also update `CHAT_MODEL`, `JUDGE_MODEL`, `EMBEDDING_MODEL`, `EMBEDDING_DIMENSION`, and `PINECONE_INDEX` in both your local `.env` and the VPS `.env`, following `.env.example`. Deployment then creates a new Pinecone index and re-indexes the sample PDFs; the old index remains intact.
 
-## Déploiement automatique avec GitHub Actions
+## Automatic deployment with GitHub Actions
 
-Le workflow `.github/workflows/deploy.yml` déploie le dépôt sur le VPS à chaque push sur `main`. Il peut aussi être lancé manuellement depuis l’onglet **Actions** de GitHub avec **Run workflow**. Git doit être installé. Si Docker ou son plugin Compose manque, le workflow lance `scripts/install-docker.sh`; le compte SSH doit alors être `root` ou disposer de `sudo` sans mot de passe. Pour exécuter Compose, le compte doit accéder au démon Docker directement ou via `sudo` sans mot de passe.
+The `.github/workflows/deploy.yml` workflow deploys the repository to the VPS on every push to `main`. It can also be started manually from GitHub's **Actions** tab using **Run workflow**. Git must be installed. If Docker or its Compose plugin is missing, the workflow runs `scripts/install-docker.sh`; the SSH account must then be `root` or have passwordless `sudo`. To run Compose, the account must have direct access to the Docker daemon or passwordless `sudo` access.
 
-Dans **Settings → Secrets and variables → Actions**, configurez les secrets suivants :
+Under **Settings → Secrets and variables → Actions**, configure these secrets:
 
-- `SSH_HOST` : adresse IP ou nom d’hôte du VPS ;
-- `SSH_USER` : nom du compte Linux autorisé à se connecter au VPS ;
-- `SSH_KEY` : clé privée SSH autorisée pour le compte `SSH_USER`.
+- `SSH_HOST`: the VPS IP address or hostname;
+- `SSH_USER`: the Linux account authorized to connect to the VPS;
+- `SSH_KEY`: the private SSH key authorized for the `SSH_USER` account.
 
-Au premier déploiement, le workflow clone le dépôt dans `$HOME/AgriVibesJS-kassim` pour le compte défini par `SSH_USER`. Créez auparavant le fichier `$HOME/AgriVibesJS-kassim/.env` sur le VPS à partir de `.env.example` et renseignez les valeurs de production. Le workflow ne copie ni ne remplace ce fichier. Chaque déploiement récupère la branche `main` et exécute `docker compose up --build --detach --remove-orphans`. Le volume PostgreSQL nommé est conservé.
+On the first deployment, the workflow clones the repository into `$HOME/AgriVibesJS-kassim` under the account specified by `SSH_USER`. Beforehand, create `$HOME/AgriVibesJS-kassim/.env` on the VPS from `.env.example` and enter the production values. The workflow does not copy or replace this file. Each deployment fetches the `main` branch and runs `docker compose up --build --detach --remove-orphans`. The named PostgreSQL volume is preserved.
 
-Le dépôt est récupéré par le VPS avec son URL HTTPS. Si le dépôt GitHub est privé, il faudra aussi configurer un accès Git en lecture sur le VPS avant le premier déploiement.
+The VPS fetches the repository using its HTTPS URL. If the GitHub repository is private, configure read-only Git access on the VPS before the first deployment.
 
-Le frontend est publié sur le port `3000` de toutes les interfaces du VPS. Ouvrez TCP `3000` dans le firewall du VPS et dans le firewall réseau de l’hébergeur, puis accédez à `http://IP_PUBLIQUE:3000`. Cette adresse directe est en HTTP ; pour HTTPS, placez un proxy TLS devant l’application.
+The frontend is published on port `3000` on all VPS interfaces. Open TCP port `3000` in both the VPS firewall and the hosting provider's network firewall, then visit `http://PUBLIC_IP:3000`. This direct address uses HTTP; for HTTPS, put a TLS proxy in front of the application.
 
-## PostgreSQL local sans Dockeriser les applications
+## Local PostgreSQL without containerizing the applications
 
-Set the PostgreSQL values in `.env`, then start the database and initialize the memory schema/accounts:
+Set the PostgreSQL values in `.env`, then start the database and initialize the memory schema and accounts:
 
 ```bash
 docker compose --env-file .env up -d postgres
@@ -74,7 +73,7 @@ npm run db:setup
 npm test
 ```
 
-`db:setup` generates the Prisma client, applies the checked-in migration and synchronizes the two user identities from `.env` (passwords are not stored in the database). It is safe to rerun. The PostgreSQL port is bound to localhost only. Start Docker Desktop before running the Compose command.
+`db:setup` generates the Prisma client, applies the checked-in migration, and synchronizes the two user identities from `.env` (passwords are not stored in the database). It is safe to run again. The PostgreSQL port is bound to localhost only. Start Docker Desktop before running the Compose command.
 
 ## Frontend
 
@@ -84,13 +83,13 @@ cd frontend
 npm run dev
 ```
 
-Ouvrir <http://localhost:3000>, choisir l’un des deux profils configurés dans `.env`, puis cliquer sur **Se connecter**. Le mode exercice ne demande pas de mot de passe : toute personne pouvant accéder au site peut ouvrir les deux profils et consulter leurs historiques. Le proxy Next.js `frontend/src/app/api/chat/route.ts` vérifie la session puis transmet à Express l’identifiant du profil choisi. Les paramètres des profils et `AUTH_SESSION_SECRET` sont lus côté serveur et ne doivent pas être préfixés par `NEXT_PUBLIC_`.
+Open <http://localhost:3000>, choose one of the two profiles configured in `.env`, then click **Sign in**. The exercise mode does not ask for a password: anyone who can access the site can open either profile and view its chat history. The Next.js proxy at `frontend/src/app/api/chat/route.ts` checks the session, then forwards the selected profile ID to Express. Profile settings and `AUTH_SESSION_SECRET` are read on the server and must not be prefixed with `NEXT_PUBLIC_`.
 
-Pour le déploiement Docker avec accès direct en HTTP sur le port 3000, Compose définit `AUTH_COOKIE_SECURE=false` afin que le navigateur renvoie le cookie de session. Cet accès HTTP ne chiffre pas le cookie. Si tu places plus tard un proxy HTTPS devant l’application, définis `AUTH_COOKIE_SECURE=true` dans le `.env` du VPS pour réactiver le drapeau `Secure`.
+For Docker deployment with direct HTTP access on port 3000, Compose sets `AUTH_COOKIE_SECURE=false` so the browser sends the session cookie. This HTTP connection does not encrypt the cookie. If you later put an HTTPS proxy in front of the application, set `AUTH_COOKIE_SECURE=true` in the VPS `.env` to re-enable the `Secure` flag.
 
-## Services Node
+## Node services
 
-Dans un premier terminal, démarrez FieldSat MCP :
+In the first terminal, start FieldSat MCP:
 
 ```bash
 cd backend
@@ -98,11 +97,11 @@ npm install
 npm run dev:fieldsat
 ```
 
-Dans un second terminal, démarrez Express :
+In a second terminal, start Express:
 
 ```bash
 cd backend
 npm run dev
 ```
 
-FieldSat répond sur `http://127.0.0.1:8001/mcp` et `GET /health`; Express répond sur `http://127.0.0.1:8000`. Par défaut, `FIELDSAT_DEMO=true` évite les appels Copernicus. Pour utiliser les providers réels, mettre `FIELDSAT_DEMO=false` et renseigner les identifiants Copernicus dans le `.env` partagé.
+FieldSat responds at `http://127.0.0.1:8001/mcp` and `GET /health`; Express responds at `http://127.0.0.1:8000`. By default, `FIELDSAT_DEMO=true` avoids Copernicus calls. To use the real providers, set `FIELDSAT_DEMO=false` and enter the Copernicus credentials in the shared `.env` file.
