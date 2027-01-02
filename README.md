@@ -1,5 +1,7 @@
 # AgriVibe — Node.js application
 
+> **Watch the AgriVibe demo:** [View the deployed system demo video on Google Drive](https://drive.google.com/file/d/1sjYiI3icKG6jSp0fuS4x2GGRCWzAFx5g/view?usp=sharing)
+
 The project is organized around a Next.js frontend and an independent Express API:
 
 ```text
